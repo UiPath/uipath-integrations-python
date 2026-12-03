@@ -99,8 +99,9 @@ async def test_resume_with_agent_input_reads_the_jobs(
     project, upstream, world, prepares, caplog, n_calls
 ):
     script = await _suspend(project, upstream, n_calls)
-    for i, inv in enumerate(world.invocations):
-        world.finish(inv.job_key, "Successful", {"sum": 42 + i})
+    for inv in world.invocations:
+        args = inv.input_arguments
+        world.finish(inv.job_key, "Successful", {"sum": args["a"] + args["b"]})
 
     _new_robot(project)
     caplog.set_level(logging.INFO, logger="uipath_codex_sdk")

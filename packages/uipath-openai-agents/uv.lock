@@ -2339,7 +2339,7 @@ wheels = [
 
 [[package]]
 name = "uipath"
-version = "2.15.18"
+version = "2.15.17"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "applicationinsights" },
@@ -2365,9 +2365,9 @@ dependencies = [
     { name = "uipath-platform" },
     { name = "uipath-runtime" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/2e/1b/6d3aee09e8178439b7edfa631d21f975e665f1e4587fe212f9a769251236/uipath-2.15.18.tar.gz", hash = "sha256:dadd819e056b1c8b02b659bb322d4dd82c3e7b8e966a855d80a2c73fe76a2c5a", size = 4676706, upload-time = "2026-12-08T13:07:24.756Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/61/af/047f60f498689c22160db2c550c5aeb7a70b3b9146529a059b5e39171232/uipath-2.15.17.tar.gz", hash = "sha256:c06f99e086bf5e32e020d3d79e10917f7b9959f4d227d46f7935ffb82a9ab8e2", size = 4675510, upload-time = "2026-12-07T16:35:14.186Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/34/bf/ebcc971964363fa5d9b6cf149c19927d5f3218b823960f7876849894943f/uipath-2.15.18-py3-none-any.whl", hash = "sha256:bee2cf9999974202e8fa25e26ed54bf7b32cfd578117971ed355e2911cf5b102", size = 478856, upload-time = "2026-12-08T13:07:22.622Z" },
+    { url = "https://files.pythonhosted.org/packages/f9/c4/2ebb7d0b223f5b64c049911fc86b0d9ea40f86b8fc82875be25e54a8f306/uipath-2.15.17-py3-none-any.whl", hash = "sha256:93cd32e91204cd8c463e8683c4d3ea7cd454adb1b76f358be66ca8494afed50a", size = 478482, upload-time = "2026-12-07T16:35:11.646Z" },
 ]
 
 [[package]]

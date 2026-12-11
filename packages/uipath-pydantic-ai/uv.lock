@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.11"
 
 [options]
@@ -8,9 +8,9 @@ exclude-newer-span = "P2D"
 
 [options.exclude-newer-package]
 uipath = false
+uipath-core = false
 uipath-platform = false
 uipath-runtime = false
-uipath-core = false
 
 [[package]]
 name = "ag-ui-protocol"
@@ -3731,7 +3731,7 @@ wheels = [
 
 [[package]]
 name = "uipath-pydantic-ai"
-version = "0.1.2"
+version = "0.1.3"
 source = { editable = "." }
 dependencies = [
     { name = "openinference-instrumentation-pydantic-ai" },
@@ -3758,7 +3758,7 @@ requires-dist = [
     { name = "pydantic-ai", specifier = ">=1.63.0,<2.0.0" },
     { name = "uipath", specifier = ">=2.14.41,<2.15.0" },
     { name = "uipath-platform", specifier = ">=0.2.19,<0.3.0" },
-    { name = "uipath-runtime", specifier = ">=0.13.5,<0.14.0" },
+    { name = "uipath-runtime", specifier = ">=0.13.11,<0.14.0" },
 ]
 
 [package.metadata.requires-dev]
@@ -3774,16 +3774,16 @@ dev = [
 
 [[package]]
 name = "uipath-runtime"
-version = "0.13.5"
+version = "0.13.11"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "chardet" },
     { name = "uipath-core" },
     { name = "vadersentiment" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/c8/8f/14ff9ccf152b6d97c0881f6b40d3e01037045ee52c467ed00dbb2319a0cb/uipath_runtime-0.13.5.tar.gz", hash = "sha256:923e4514f3d868f3711211fee6e2dd39f76c6aaf7354fec9e80cdc5e6fad5d80", size = 250415, upload-time = "2026-09-10T09:32:53.126Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/d9/df/75efde38f3c71c265d0fac540f9de429d91380688d63d871d313f4ab9ab0/uipath_runtime-0.13.11.tar.gz", hash = "sha256:cd12cc3d2a36654ac668780a688e3718a75179ce2a2853ead571690404343d93", size = 262968, upload-time = "2026-12-10T20:06:47.881Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/95/88/b851e75b3c70bbedde1e24d5b5f38035863ed3d50e8facb75ac7d2db40b8/uipath_runtime-0.13.5-py3-none-any.whl", hash = "sha256:d5eb7d578689f67d5dd631d28a092954c9a8797e130e16fe46e2895e4b0656ac", size = 98513, upload-time = "2026-09-10T09:32:51.404Z" },
+    { url = "https://files.pythonhosted.org/packages/c3/75/629abb0f9465295a898ea125dccfa7ceea4f12a5d90a63bb57143b70edc5/uipath_runtime-0.13.11-py3-none-any.whl", hash = "sha256:29a6f61721b4482631d8b1810d195be57531bbae5a6417739f736f4b55c4f8ce", size = 103344, upload-time = "2026-12-10T20:06:46.171Z" },
 ]
 
 [[package]]

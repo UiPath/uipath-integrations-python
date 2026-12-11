@@ -2409,7 +2409,7 @@ wheels = [
 
 [[package]]
 name = "uipath-claude-sdk"
-version = "0.1.1"
+version = "0.1.2"
 source = { editable = "." }
 dependencies = [
     { name = "aiohttp" },

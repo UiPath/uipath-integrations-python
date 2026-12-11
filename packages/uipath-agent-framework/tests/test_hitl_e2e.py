@@ -928,7 +928,7 @@ def _make_debug_bridge(**overrides: Any) -> UiPathDebugProtocol:
     bridge.emit_state_update = AsyncMock()
     bridge.emit_execution_resumed = AsyncMock()
     bridge.wait_for_resume = AsyncMock(return_value=None)
-    bridge.wait_for_terminate = AsyncMock()
+    bridge.wait_for_terminate = AsyncMock(side_effect=asyncio.Event().wait)
     bridge.get_breakpoints = Mock(return_value=[])
     for k, v in overrides.items():
         setattr(bridge, k, v)

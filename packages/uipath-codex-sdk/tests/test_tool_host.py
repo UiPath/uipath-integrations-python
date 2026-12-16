@@ -329,17 +329,20 @@ async def test_duplicate_call_while_starting_starts_one_job(make_harness):
     h = await make_harness(tool)
     first = asyncio.create_task(h.call({"a": 1, "b": 2}))
     await _until(lambda: h.host.starting_count == 1)
+    first_activity = h.host.last_activity
     second = asyncio.create_task(h.call({"a": 1, "b": 2}))
-    await asyncio.sleep(0.2)
+    # The first call may still be saving its pending state. Keep the gate
+    # closed until the retry reaches the host and the tool has actually started.
+    await _until(lambda: h.host.last_activity > first_activity and bool(tool.started))
     assert len(tool.started) == 1
     gate.set()
     await _until(lambda: bool(h.host.held))
-    await asyncio.sleep(0.1)
     assert len(tool.started) == 1
     assert not first.done() and not second.done()
     assert list(await h.store.get_pending()) == ["call_1"]
     await h.host.release_all()
     await asyncio.wait_for(asyncio.gather(first, second), 5)
+    assert len(tool.started) == 1
 
 
 async def test_call_after_close_starts_nothing(make_harness):

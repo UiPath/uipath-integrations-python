@@ -91,6 +91,39 @@ def test_check_anthropic_dependency_raises_when_missing(monkeypatch):
         _check_anthropic_dependency()
 
 
+LICENSING_CONTEXT = (
+    "v1;transactionId=a916a2d7-394f-4f86-a7a5-2cde7a347bd9;transactionType=Vertical"
+)
+
+
+@pytest.fixture
+def licensed_job(tmp_path, monkeypatch):
+    from uipath.platform.common import UiPathConfig
+
+    config = tmp_path / "uipath.json"
+    config.write_text(
+        json.dumps(
+            {"runtime": {"internalArguments": {"licensingContext": LICENSING_CONTEXT}}}
+        )
+    )
+    monkeypatch.setenv("UIPATH_CONFIG_PATH", str(config))
+    UiPathConfig.reset()
+    yield
+    UiPathConfig.reset()
+
+
+def test_openai_client_sends_auth_and_licensing_headers_in_a_licensed_job(
+    monkeypatch, licensed_job
+):
+    monkeypatch.setenv("UIPATH_URL", "https://cloud.uipath.com/org/tenant")
+    monkeypatch.setenv("UIPATH_ACCESS_TOKEN", "tok")
+    openai_client = UiPathOpenAIChatClient(model="gpt-4.1-mini").client
+    assert openai_client is not None
+    http_client = openai_client._client
+    assert http_client.headers["Authorization"] == "Bearer tok"
+    assert http_client.headers["X-UiPath-Licensing-Context"] == LICENSING_CONTEXT
+
+
 def test_openai_client_normalizes_plain_callable_tools(monkeypatch):
     monkeypatch.setenv("UIPATH_URL", "https://cloud.uipath.com/org/tenant")
     monkeypatch.setenv("UIPATH_ACCESS_TOKEN", "tok")

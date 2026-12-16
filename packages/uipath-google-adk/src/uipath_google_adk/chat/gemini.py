@@ -120,7 +120,7 @@ class UiPathGemini(Gemini):
         gateway_url = build_gateway_url("vertexai", effective_model, uipath_url)
         auth_headers = get_uipath_headers(token)
         auth_headers["X-UiPath-LlmGateway-ApiFlavor"] = "GeminiGenerateContent"
-        client_kwargs = get_httpx_client_kwargs()
+        client_kwargs = get_httpx_client_kwargs(headers=auth_headers)
         verify = client_kwargs.get("verify", True)
 
         http_options = types.HttpOptions(
@@ -129,12 +129,10 @@ class UiPathGemini(Gemini):
             base_url=self.base_url,
             httpx_client=httpx.Client(
                 transport=_UrlRewriteTransport(gateway_url, verify=verify),
-                headers=auth_headers,
                 **client_kwargs,
             ),
             httpx_async_client=httpx.AsyncClient(
                 transport=_AsyncUrlRewriteTransport(gateway_url, verify=verify),
-                headers=auth_headers,
                 **client_kwargs,
             ),
         )

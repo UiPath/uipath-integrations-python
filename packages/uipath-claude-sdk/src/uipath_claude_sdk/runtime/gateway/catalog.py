@@ -31,6 +31,7 @@ FAMILIES: tuple[str, ...] = ("opus", "sonnet", "haiku")
 _VERSION_SUFFIX = re.compile(r"-\d{8}-v\d+:\d+$")
 _DATE_IN_NAME = re.compile(r"[-@](\d{8})")
 _VERTEX_VERSION = "v1beta1"
+_VERTEX_CLAUDE_FLAVOR = "VertexAiAnthropicClaude"
 
 
 class UiPathModelSpec(Protocol):
@@ -188,7 +189,7 @@ def describe(requested: str, info: dict[str, Any]) -> ResolvedModel:
         match vendor_type:
             case VendorType.AWSBEDROCK:
                 api_flavor = str(ApiFlavor.INVOKE)
-            case VendorType.VERTEXAI:
+            case VendorType.VERTEXAI if _vertex_serves_claude(info):
                 api_flavor = str(ApiFlavor.ANTHROPIC_CLAUDE)
                 api_version = _VERTEX_VERSION
 
@@ -199,6 +200,19 @@ def describe(requested: str, info: dict[str, Any]) -> ResolvedModel:
         api_flavor=api_flavor,
         api_version=api_version,
     )
+
+
+def _vertex_serves_claude(info: dict[str, Any]) -> bool:
+    """Whether a Vertex record takes calls on the Anthropic Claude route.
+
+    Vertex also serves Gemini, which discovery reports with the same vendor and
+    no ``apiFlavor``; only its ``apiFlavors`` list tells the two apart. A Gemini
+    model sent down the Claude route gets a 404 on its first call, so it is left
+    without a flavor and rejected at startup instead. A record with no list
+    keeps the Claude route.
+    """
+    flavors = info.get("apiFlavors")
+    return not flavors or _VERTEX_CLAUDE_FLAVOR in flavors
 
 
 def alias_candidates(model_name: str) -> list[str]:

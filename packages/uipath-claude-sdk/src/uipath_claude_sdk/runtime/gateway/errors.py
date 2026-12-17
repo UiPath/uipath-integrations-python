@@ -60,14 +60,22 @@ class UnsupportedApiFlavorError(GatewayShimError):
     status = 400
     error_type = "invalid_request_error"
 
-    def __init__(self, model_id: str, vendor_type: str, api_flavor: str | None) -> None:
+    def __init__(
+        self,
+        model_id: str,
+        vendor_type: str,
+        api_flavor: str | None,
+        *,
+        supported: Sequence[str],
+    ) -> None:
         self.model_id = model_id
         self.vendor_type = vendor_type
         self.api_flavor = api_flavor
+        self.supported = list(supported)
         super().__init__(
             f"Model '{model_id}' resolves to vendor '{vendor_type}' with api flavor "
             f"'{api_flavor}', which the UiPath gateway shim cannot route. Supported "
-            f"flavors are AnthropicMessages and invoke."
+            f"flavors are {', '.join(self.supported)}."
         )
 
 

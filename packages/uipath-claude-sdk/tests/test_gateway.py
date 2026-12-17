@@ -256,6 +256,13 @@ class TestStrategies:
             select_strategy(catalog.resolve("claude-opus-4-5")), VertexClaudeStrategy
         )
 
+    def test_vertex_record_with_an_empty_flavor_list_is_rejected(self):
+        catalog = ModelCatalog(
+            [{"modelName": "imagen-4", "vendor": "VertexAi", "apiFlavors": []}]
+        )
+        with pytest.raises(UnsupportedApiFlavorError):
+            select_strategy(catalog.resolve("imagen-4"))
+
     @pytest.mark.parametrize("model", ["gpt-5.2-2025-12-11", VERTEX_GEMINI])
     def test_unroutable_flavor_is_rejected(self, model):
         catalog = ModelCatalog(DISCOVERY)

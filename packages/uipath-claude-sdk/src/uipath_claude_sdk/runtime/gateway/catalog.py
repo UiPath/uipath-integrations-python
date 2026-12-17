@@ -209,10 +209,10 @@ def _vertex_serves_claude(info: dict[str, Any]) -> bool:
     no ``apiFlavor``; only its ``apiFlavors`` list tells the two apart. A Gemini
     model sent down the Claude route gets a 404 on its first call, so it is left
     without a flavor and rejected at startup instead. A record with no list
-    keeps the Claude route.
+    keeps the Claude route; an empty list names no flavor, so it is rejected.
     """
     flavors = info.get("apiFlavors")
-    return not flavors or _VERTEX_CLAUDE_FLAVOR in flavors
+    return flavors is None or _VERTEX_CLAUDE_FLAVOR in flavors
 
 
 def alias_candidates(model_name: str) -> list[str]:

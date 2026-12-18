@@ -1,0 +1,48 @@
+name: SonarCloud for fork PRs
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+
+permissions:
+  actions: read
+  contents: read
+  pull-requests: read
+
+jobs:
+  scan:
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_repository != null &&
+      github.event.workflow_run.head_repository.full_name != github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out trusted configuration
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          path: trusted
+          persist-credentials: false
+
+      - name: Find the open PR for this run
+        id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 trusted/.github/scripts/prepare_fork_sonar.py resolve
+
+      - name: Prepare source files, trusted settings, and coverage
+        if: steps.pr.outputs.number != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ steps.pr.outputs.number }}
+        run: python3 trusted/.github/scripts/prepare_fork_sonar.py prepare
+
+      - name: SonarCloud Scan
+        if: steps.pr.outputs.number != ''
+        uses: SonarSource/sonarqube-scan-action@df8fcbf68e4d0aa897a60b23717c13dec6bfe079 # v9.0.0
+        with:
+          projectBaseDir: source
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}

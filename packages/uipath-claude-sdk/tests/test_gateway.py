@@ -37,6 +37,7 @@ from uipath_claude_sdk.runtime.gateway.records import UsageTee
 from uipath_claude_sdk.runtime.gateway.strategies import (
     AnthropicMessagesStrategy,
     BedrockInvokeStrategy,
+    VertexClaudeStrategy,
     select_strategy,
 )
 
@@ -46,12 +47,26 @@ SONNET_NAME = "claude-sonnet-4-5"
 is what goes upstream, exactly as uipath-langchain sends it."""
 HAIKU = "anthropic.claude-haiku-4-5-20251001-v1:0"
 OPUS = "anthropic.claude-opus-4-1-20250805-v1:0"
+VERTEX_OPUS = "claude-opus-5"
+VERTEX_GEMINI = "gemini-2.5-flash"
 
 DISCOVERY: list[dict[str, Any]] = [
     {"modelName": "gpt-5.2-2025-12-11", "vendor": "OpenAi", "apiFlavor": None},
     {"modelName": SONNET, "vendor": "AwsBedrock", "apiFlavor": "AnthropicMessages"},
     {"modelName": HAIKU, "vendor": "AwsBedrock", "apiFlavor": "AnthropicMessages"},
     {"modelName": OPUS, "vendor": "AwsBedrock", "apiFlavor": None},
+    {
+        "modelName": VERTEX_OPUS,
+        "vendor": "VertexAi",
+        "apiFlavor": None,
+        "apiFlavors": ["VertexAiAnthropicClaude"],
+    },
+    {
+        "modelName": VERTEX_GEMINI,
+        "vendor": "VertexAi",
+        "apiFlavor": None,
+        "apiFlavors": ["GeminiGenerateContent"],
+    },
 ]
 
 SSE = (
@@ -229,11 +244,33 @@ class TestStrategies:
         assert isinstance(
             select_strategy(catalog.resolve("opus")), BedrockInvokeStrategy
         )
+        assert isinstance(
+            select_strategy(catalog.resolve(VERTEX_OPUS)), VertexClaudeStrategy
+        )
 
-    def test_unroutable_flavor_is_rejected(self):
-        catalog = ModelCatalog(DISCOVERY)
+    def test_vertex_record_without_a_flavor_list_takes_the_claude_route(self):
+        catalog = ModelCatalog(
+            [{"modelName": "claude-opus-4-5@20251101", "vendor": "VertexAi"}]
+        )
+        assert isinstance(
+            select_strategy(catalog.resolve("claude-opus-4-5")), VertexClaudeStrategy
+        )
+
+    def test_vertex_record_with_an_empty_flavor_list_is_rejected(self):
+        catalog = ModelCatalog(
+            [{"modelName": "imagen-4", "vendor": "VertexAi", "apiFlavors": []}]
+        )
         with pytest.raises(UnsupportedApiFlavorError):
-            select_strategy(catalog.resolve("gpt-5.2-2025-12-11"))
+            select_strategy(catalog.resolve("imagen-4"))
+
+    @pytest.mark.parametrize("model", ["gpt-5.2-2025-12-11", VERTEX_GEMINI])
+    def test_unroutable_flavor_is_rejected(self, model):
+        catalog = ModelCatalog(DISCOVERY)
+        with pytest.raises(UnsupportedApiFlavorError) as exc:
+            select_strategy(catalog.resolve(model))
+        assert str(exc.value).endswith(
+            "Supported flavors are AnthropicMessages, invoke, anthropic-claude."
+        )
 
     def test_anthropic_messages_sends_the_name_the_developer_wrote(self):
         resolved = ModelCatalog(DISCOVERY).resolve("claude-sonnet-4-5")
@@ -266,6 +303,23 @@ class TestStrategies:
         assert "stream" not in body
         assert body["anthropic_version"] == "bedrock-2023-05-31"
         assert body["system"] == [{"type": "text"}]
+
+    def test_vertex_moves_the_model_out_of_the_body(self):
+        resolved = ModelCatalog(DISCOVERY).resolve(VERTEX_OPUS)
+        payload = {
+            "model": VERTEX_OPUS,
+            "stream": True,
+            "context_management": {"edits": []},
+            "system": [{"type": "text"}],
+        }
+        request = VertexClaudeStrategy().build_request(payload, {}, resolved)
+        body = json.loads(request.body)
+        assert body == {
+            "stream": True,
+            "system": [{"type": "text"}],
+            "anthropic_version": "vertex-2023-10-16",
+        }
+        assert request.stream
 
     async def test_invoke_reemits_eventstream_frames_as_sse(self):
         upstream = httpx.Response(
@@ -419,6 +473,35 @@ class TestRouter:
         assert sent["headers"]["anthropic-beta"] == "context-management-2025-06-27"
         assert sent["headers"]["anthropic-version"] == "2023-06-01"
         assert sent["headers"]["X-UiPath-Streaming-Enabled"] == "true"
+
+    async def test_vertex_stream_is_copied_verbatim(self, shim, client, gateway):
+        async with client:
+            response = await client.post(
+                "/v1/messages",
+                headers={"anthropic-beta": "interleaved-thinking-2025-05-14"},
+                json={
+                    "model": VERTEX_OPUS,
+                    "stream": True,
+                    "messages": [{"role": "user", "content": "hello"}],
+                },
+            )
+        assert response.status_code == 200
+        assert response.content == SSE
+        sent = gateway["seen"][-1]
+        assert sent["body"] == {
+            "stream": True,
+            "messages": [{"role": "user", "content": "hello"}],
+            "anthropic_version": "vertex-2023-10-16",
+        }
+        assert sent["headers"]["X-UiPath-LlmGateway-ApiFlavor"] == "anthropic-claude"
+        assert sent["headers"]["anthropic-beta"] == "interleaved-thinking-2025-05-14"
+        assert sent["headers"]["X-UiPath-Streaming-Enabled"] == "true"
+        record = shim.records[-1]
+        assert (record.resolved_model, record.vendor_type, record.status) == (
+            VERTEX_OPUS,
+            "vertexai",
+            200,
+        )
 
     async def test_forwarded_body_is_verbatim_apart_from_pruned_fields(
         self, shim, client, gateway

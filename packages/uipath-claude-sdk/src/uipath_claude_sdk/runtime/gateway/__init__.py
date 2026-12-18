@@ -35,6 +35,7 @@ from .strategies import (
     AnthropicMessagesStrategy,
     BedrockInvokeStrategy,
     GatewayStrategy,
+    VertexClaudeStrategy,
     select_strategy,
 )
 from .upstream import UpstreamRegistry
@@ -205,6 +206,7 @@ __all__ = [
     "UiPathModelSpec",
     "UnsupportedApiFlavorError",
     "UpstreamRegistry",
+    "VertexClaudeStrategy",
     "build_llm_env",
     "select_strategy",
     "to_anthropic_error",

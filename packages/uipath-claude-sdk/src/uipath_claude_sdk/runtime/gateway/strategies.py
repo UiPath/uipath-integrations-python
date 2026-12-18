@@ -24,6 +24,7 @@ logger = logging.getLogger(__name__)
 
 BEDROCK_ANTHROPIC_VERSION = "bedrock-2023-05-31"
 BEDROCK_EVENTSTREAM_CONTENT_TYPE = "application/vnd.amazon.eventstream"
+VERTEX_ANTHROPIC_VERSION = "vertex-2023-10-16"
 
 FORWARDED_REQUEST_HEADERS: tuple[str, ...] = (
     "anthropic-version",
@@ -175,6 +176,40 @@ class BedrockInvokeStrategy:
                     yield frame
 
 
+class VertexClaudeStrategy(AnthropicMessagesStrategy):
+    """Near pass-through for Claude served from Vertex AI.
+
+    Vertex takes the Anthropic Messages body with two changes: the model
+    travels in the URL, so the gateway rejects a ``model`` field in the body as
+    an extra input, and the body must carry Vertex's ``anthropic_version``. The
+    response is ordinary Anthropic SSE, copied as the Messages strategy copies
+    it.
+    """
+
+    name = "anthropic-claude"
+
+    def build_request(
+        self,
+        payload: dict[str, Any],
+        headers: Mapping[str, str],
+        resolved: ResolvedModel,
+    ) -> UpstreamRequest:
+        body = prune_unsupported({k: v for k, v in payload.items() if k != "model"})
+        body["anthropic_version"] = VERTEX_ANTHROPIC_VERSION
+        return UpstreamRequest(
+            body=json.dumps(body).encode(),
+            headers=forwarded_headers(headers),
+            stream=bool(payload.get("stream", False)),
+        )
+
+
+_STRATEGIES: dict[str, type[GatewayStrategy]] = {
+    ApiFlavor.ANTHROPIC_MESSAGES: AnthropicMessagesStrategy,
+    ApiFlavor.INVOKE: BedrockInvokeStrategy,
+    ApiFlavor.ANTHROPIC_CLAUDE: VertexClaudeStrategy,
+}
+
+
 def forwarded_headers(headers: Mapping[str, str]) -> dict[str, str]:
     """Pick the inbound headers that belong on the upstream request."""
     forwarded = {
@@ -186,18 +221,21 @@ def forwarded_headers(headers: Mapping[str, str]) -> dict[str, str]:
 
 def select_strategy(resolved: ResolvedModel) -> GatewayStrategy:
     """Pick the strategy for a resolved model from its discovered api flavor."""
-    if resolved.api_flavor == ApiFlavor.ANTHROPIC_MESSAGES:
-        return AnthropicMessagesStrategy()
-    if resolved.api_flavor == ApiFlavor.INVOKE:
-        return BedrockInvokeStrategy()
-    if resolved.api_flavor is None and resolved.vendor_type in (
+    flavor = resolved.api_flavor
+    if flavor is None and resolved.vendor_type in (
         VendorType.ANTHROPIC,
         VendorType.AZURE,
     ):
-        return AnthropicMessagesStrategy()
-    raise UnsupportedApiFlavorError(
-        resolved.model_id, resolved.vendor_type, resolved.api_flavor
-    )
+        flavor = ApiFlavor.ANTHROPIC_MESSAGES
+    strategy = _STRATEGIES.get(flavor) if flavor is not None else None
+    if strategy is None:
+        raise UnsupportedApiFlavorError(
+            resolved.model_id,
+            resolved.vendor_type,
+            resolved.api_flavor,
+            supported=list(_STRATEGIES),
+        )
+    return strategy()
 
 
 def _decode_eventstream_payload(payload: bytes) -> bytes | None:
@@ -215,10 +253,12 @@ __all__ = [
     "BEDROCK_ANTHROPIC_VERSION",
     "FORWARDED_REQUEST_HEADERS",
     "UNSUPPORTED_UPSTREAM_FIELDS",
+    "VERTEX_ANTHROPIC_VERSION",
     "AnthropicMessagesStrategy",
     "BedrockInvokeStrategy",
     "GatewayStrategy",
     "UpstreamRequest",
+    "VertexClaudeStrategy",
     "forwarded_headers",
     "prune_unsupported",
     "select_strategy",

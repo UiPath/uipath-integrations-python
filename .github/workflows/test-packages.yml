@@ -389,7 +389,14 @@ jobs:
     name: SonarCloud
     needs: [test-llamaindex, test-openai-agents, test-google-adk, test-pydantic-ai, test-agent-framework]
     runs-on: uipath-ubuntu-latest
-    if: always() && needs.test-llamaindex.result != 'failure' && needs.test-openai-agents.result != 'failure' && needs.test-google-adk.result != 'failure' && needs.test-pydantic-ai.result != 'failure' && needs.test-agent-framework.result != 'failure'
+    if: >-
+      always() &&
+      (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) &&
+      needs.test-llamaindex.result != 'failure' &&
+      needs.test-openai-agents.result != 'failure' &&
+      needs.test-google-adk.result != 'failure' &&
+      needs.test-pydantic-ai.result != 'failure' &&
+      needs.test-agent-framework.result != 'failure'
     permissions:
       contents: read
     steps:

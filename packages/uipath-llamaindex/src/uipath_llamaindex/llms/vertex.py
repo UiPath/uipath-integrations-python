@@ -184,13 +184,11 @@ class UiPathVertex(GoogleGenAI):
         http_options = genai_types.HttpOptions(
             httpx_client=httpx.Client(
                 transport=_UrlRewriteTransport(uipath_url),
-                headers=headers,
-                **get_httpx_client_kwargs(),
+                **get_httpx_client_kwargs(headers=headers),
             ),
             httpx_async_client=httpx.AsyncClient(
                 transport=_AsyncUrlRewriteTransport(uipath_url),
-                headers=headers,
-                **get_httpx_client_kwargs(),
+                **get_httpx_client_kwargs(headers=headers),
             ),
         )
 
@@ -336,8 +334,7 @@ class UiPathVertex(GoogleGenAI):
         http_options = genai_types.HttpOptions(
             httpx_client=httpx.Client(
                 transport=_UrlRewriteTransport(uipath_url),
-                headers=headers,
-                **get_httpx_client_kwargs(),
+                **get_httpx_client_kwargs(headers=headers),
             ),
         )
 

@@ -82,12 +82,11 @@ class UiPathOpenAIChatClient(OpenAIChatClient):
         auth_headers = get_uipath_headers(token)
         auth_headers["X-UiPath-LlmGateway-ApiFlavor"] = "OpenAiChatCompletions"
 
-        client_kwargs = get_httpx_client_kwargs()
+        client_kwargs = get_httpx_client_kwargs(headers=auth_headers)
         verify = client_kwargs.get("verify", True)
 
         http_client = httpx.AsyncClient(
             transport=_AsyncUrlRewriteTransport(gateway_url, verify=verify),
-            headers=auth_headers,
             **client_kwargs,
         )
 
